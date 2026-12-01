@@ -1,0 +1,54 @@
+name: Convert OBJ to Trainz IM
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '_.obj'
+      - '_.mtl'
+      - '.github/workflows/convert.yml'
+
+jobs:
+  convert:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Get model
+        uses: actions/checkout@v4
+
+      - name: Install Blender
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender
+
+      - name: Get Trainz exporter
+        run: |
+          git clone https://github.com/rileyzzz/BlenderIMExporter.git
+
+      - name: Convert model
+        run: |
+          cat > convert.py <<'PY'
+          import bpy
+          import sys
+          import os
+
+          sys.path.insert(0, os.path.abspath("BlenderIMExporter"))
+          import __init__ as exporter
+          exporter.register()
+
+          bpy.ops.wm.read_factory_settings(use_empty=True)
+          bpy.ops.wm.obj_import(filepath=os.path.abspath("_.obj"))
+
+          bpy.ops.export_scene.im(
+              filepath=os.path.abspath("lisichansk.im"),
+              use_kin=False
+          )
+          PY
+
+          blender --background --python convert.py
+
+      - name: Upload converted model
+        uses: actions/upload-artifact@v4
+        with:
+          name: lisichansk-im
+          path: lisichansk.im
